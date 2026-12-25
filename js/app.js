@@ -589,6 +589,8 @@
 		mainMap = createMap('mainMap').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 		addHomeMarker(mainMap);
 		renderMainMarkers();
+		const points = [DEFAULT_CENTER, ...mainMarkers.map(m => m.getLatLng())];
+		mainMap.fitBounds(L.latLngBounds(points), { padding: [45, 45], maxZoom: DEFAULT_ZOOM });
 	}
 	function renderMainMarkers() {
 		mainMarkers.forEach(m => mainMap.removeLayer(m));
@@ -603,7 +605,6 @@
 			`);
 			mainMarkers.push(marker);
 		});
-		mainMap.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 	}
 
 	// ===== Nearby =====

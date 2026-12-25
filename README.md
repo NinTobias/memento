@@ -6,6 +6,8 @@ A web app for a shared grave directory. Clubs, families or local history groups 
 
 ![Directory view with sample entries](docs/screenshot.png)
 
+![Map view with graves in two cemeteries](docs/map.jpg)
+
 *All people, dates and graves in this repository are fictional.*
 
 ## Try it
