@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+	<title>Memento</title>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+	<link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+	<header>
+		<svg class="laurel" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+			<path d="M50 12 C40 30 40 70 50 88" />
+			<path
+				d="M30 20 C22 30 22 34 28 40 M30 32 C22 40 22 44 28 50 M30 44 C22 52 22 56 28 62 M30 56 C22 64 22 68 28 74" />
+			<path
+				d="M70 20 C78 30 78 34 72 40 M70 32 C78 40 78 44 72 50 M70 44 C78 52 78 56 72 62 M70 56 C78 64 78 68 72 74" />
+		</svg>
+		<h1>Memento</h1>
+		<div class="subtitle">Digitales Gräberverzeichnis</div>
+		<hr class="rule">
+	</header>
+
+	<nav>
+		<button class="tab-btn active" data-tab="list">Verzeichnis</button>
+		<button class="tab-btn" data-tab="map">Karte</button>
+		<button class="tab-btn" data-tab="nearby">In der Nähe</button>
+	</nav>
+
+	<main id="app">
+		<div id="listTab">
+			<div id="dailyMemory" class="daily-memory" style="display:none;"></div>
+
+			<div class="toolbar">
+				<input type="text" id="searchBox" class="search" placeholder="Suchen (Name, Spitzname, Vita, Friedhof) …">
+				<select id="sortSelect" class="search">
+					<option value="name-asc">Name A–Z (Standard)</option>
+					<option value="name-desc">Name Z–A</option>
+					<option value="first-name-asc">Vorname A–Z</option>
+					<option value="first-name-desc">Vorname Z–A</option>
+					<option value="spitzname-asc">Spitzname A–Z</option>
+					<option value="spitzname-desc">Spitzname Z–A</option>
+					<option value="birth-asc">Geburtsdatum (älteste zuerst)</option>
+					<option value="birth-desc">Geburtsdatum (neueste zuerst)</option>
+					<option value="death-desc">Sterbedatum (neueste zuerst)</option>
+					<option value="death-asc">Sterbedatum (älteste zuerst)</option>
+					<option value="position-asc">Grabposition (Friedhof, Abteil, Feld, Reihe, Nr.)</option>
+				</select>
+				<button class="btn secondary" id="filterBtn">
+					Filter
+					<span id="filterCount"></span>
+				</button>
+				<button class="btn secondary" id="refreshBtn" title="Daten neu laden">↻</button>
+				<button class="btn primary-highlight" id="addBtn">+ Neuer Eintrag</button>
+			</div>
+			<div id="missingStats" class="missing-stats"></div>
+			<div id="listSummary"></div>
+			<div id="listView"></div>
+		</div>
+
+		<div id="mapView">
+			<div class="map-wrap" id="mainMap"></div>
+		</div>
+
+		<div id="nearbyView">
+			<div class="locate-box" id="locateBox">
+				<p>Ermittle das nächstgelegene Grab anhand deines aktuellen Standorts.</p>
+				<button class="btn" id="locateBtn">Meinen Standort verwenden</button>
+			</div>
+			<div id="nearestCard"></div>
+			<div class="map-wrap" id="nearbyMap" style="display:none;"></div>
+			<div id="nearbySummary"></div>
+			<div class="nearby-list" id="nearbyList"></div>
+		</div>
+	</main>
+
+	<footer id="footerNote">Gemeinsam gepflegtes Verzeichnis · Daten liegen im gemeinsamen Google Sheet</footer>
+
+	<!-- Form -->
+	<div class="overlay" id="formOverlay">
+		<div class="modal">
+			<span class="close-x" id="closeForm">&times;</span>
+			<h2 id="formTitle">Neuer Eintrag</h2>
+			<hr class="rule thin">
+			<form id="graveForm">
+				<input type="hidden" id="editId">
+
+				<div class="form-section-title">Personalia</div>
+				<div class="field-row">
+					<div class="field">
+						<label>Anrede</label>
+						<input type="text" id="f_anrede" placeholder="z.B. Herr Dr.">
+					</div>
+					<div class="field">
+						<label>Spitzname</label>
+						<input type="text" id="f_spitzname">
+					</div>
+				</div>
+				<div class="field-row">
+					<div class="field">
+						<label>Vorname *</label>
+						<input type="text" id="f_vorname" required>
+					</div>
+					<div class="field">
+						<label>Nachname *</label>
+						<input type="text" id="f_nachname" required>
+					</div>
+				</div>
+
+				<div class="field">
+					<label>Geburtsdatum *</label>
+					<div class="date-input-group">
+						<div class="date-input-wrap">
+							<input type="date" id="f_geboren_date">
+							<input type="number" id="f_geboren_year" placeholder="z. B. 1900" style="display:none;" min="1800"
+								max="2100">
+						</div>
+						<select id="f_geboren_typ" class="date-type-select">
+							<option value="exact">Exaktes Datum</option>
+							<option value="year">Nur Jahr</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="field">
+					<label>Sterbedatum *</label>
+					<div class="date-input-group">
+						<div class="date-input-wrap">
+							<input type="date" id="f_sterben_date">
+							<input type="number" id="f_sterben_year" placeholder="z. B. 1965" style="display:none;" min="1800"
+								max="2100">
+						</div>
+						<select id="f_sterben_typ" class="date-type-select">
+							<option value="exact">Exaktes Datum</option>
+							<option value="year">Nur Jahr</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="field">
+					<label>Beitritt</label>
+					<div class="date-input-group">
+						<div class="date-input-wrap">
+							<input type="date" id="f_beitritt_date">
+							<input type="number" id="f_beitritt_year" placeholder="z. B. 1925" style="display:none;" min="1800"
+								max="2100">
+						</div>
+						<select id="f_beitritt_typ" class="date-type-select">
+							<option value="exact">Exaktes Datum</option>
+							<option value="year">Nur Jahr</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="form-section-title">Friedhof & Position</div>
+				<div class="field">
+					<label>Friedhof</label>
+					<select id="f_friedhof">
+						<option value="">Bitte wählen</option>
+					</select>
+				</div>
+				<div class="field-row location-row">
+					<div class="field">
+						<label>Abteil</label>
+						<input type="text" id="f_abteil">
+					</div>
+					<div class="field">
+						<label>Feld</label>
+						<input type="number" id="f_feld" min="0">
+					</div>
+					<div class="field">
+						<label>Reihe</label>
+						<input type="number" id="f_reihe" min="0">
+					</div>
+					<div class="field">
+						<label>Nummer</label>
+						<input type="number" id="f_nummer" min="0">
+					</div>
+				</div>
+				<div class="field">
+					<label class="checkbox-label">
+						<input type="checkbox" id="f_aufgeloest">
+						Grab ist aufgelöst
+					</label>
+				</div>
+
+				<div class="form-section-title">Vita & Medien</div>
+				<div class="field">
+					<label>Kurze Vita</label>
+					<textarea id="f_vita"
+						placeholder="Kurzer Lebenslauf, Ämter, Besonderheiten …"></textarea>
+				</div>
+				<div class="field">
+					<label>Foto</label>
+					<input type="file" id="f_bild" accept="image/*">
+				</div>
+
+				<div class="form-section-title">GPS-Koordinaten</div>
+				<div class="field">
+					<div class="pick-map" id="pickMap"></div>
+					<div class="coord-display" id="coordDisplay">Kein Standort gesetzt</div>
+					<div class="field-row" style="margin-top:8px;">
+						<div class="field">
+							<label>Latitude</label>
+							<input type="number" id="f_latitude" step="any" placeholder="48.137154">
+						</div>
+						<div class="field">
+							<label>Longitude</label>
+							<input type="number" id="f_longitude" step="any" placeholder="11.576124">
+						</div>
+					</div>
+					<button type="button" class="btn secondary" id="currentLocationBtn"
+						style="margin-top:10px; width:100%;">
+						🧭 Aktuellen Standort verwenden
+					</button>
+					<button type="button" class="btn secondary" id="setMarkerBtn" style="margin-top:8px; width:100%;">
+						📍 Marker bei Koordinaten setzen
+					</button>
+				</div>
+
+				<div class="modal-actions">
+					<button type="button" class="btn secondary" id="cancelForm">Abbrechen</button>
+					<button type="submit" class="btn primary-highlight">Speichern</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<!-- Filter -->
+	<div class="overlay" id="filterOverlay">
+		<div class="modal">
+			<span class="close-x" id="closeFilter">&times;</span>
+			<h2>Filter</h2>
+			<hr class="rule thin">
+			<div class="field">
+				<label>Friedhof</label>
+				<select id="filterCemetery">
+					<option value="">Alle</option>
+				</select>
+			</div>
+			<div class="field-row location-row">
+				<div class="field">
+					<label>Abteil</label>
+					<select id="filterAbteil"></select>
+				</div>
+				<div class="field">
+					<label>Feld</label>
+					<select id="filterFeld"></select>
+				</div>
+				<div class="field">
+					<label>Reihe</label>
+					<select id="filterReihe"></select>
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>Geburtsjahr von</label>
+					<input type="number" id="filterBirthFrom" placeholder="z.B. 1900">
+				</div>
+				<div class="field">
+					<label>bis</label>
+					<input type="number" id="filterBirthTo" placeholder="z.B. 1950">
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>Sterbejahr von</label>
+					<input type="number" id="filterDeathFrom" placeholder="z.B. 1945">
+				</div>
+				<div class="field">
+					<label>bis</label>
+					<input type="number" id="filterDeathTo" placeholder="z.B. 2025">
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>Beitritt von</label>
+					<input type="number" id="filterJoinFrom" placeholder="z.B. 1920">
+				</div>
+				<div class="field">
+					<label>bis</label>
+					<input type="number" id="filterJoinTo" placeholder="z.B. 1960">
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>Foto</label>
+					<select id="filterPhoto">
+						<option value="">Egal</option>
+						<option value="yes">Mit Foto</option>
+						<option value="no">Ohne Foto</option>
+					</select>
+				</div>
+				<div class="field">
+					<label>Vita</label>
+					<select id="filterVita">
+						<option value="">Egal</option>
+						<option value="yes">Mit Vita</option>
+						<option value="no">Ohne Vita</option>
+					</select>
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>GPS-Standort</label>
+					<select id="filterGPS">
+						<option value="">Egal</option>
+						<option value="yes">Mit Standort</option>
+						<option value="no">Ohne Standort</option>
+					</select>
+				</div>
+				<div class="field">
+					<label>Beitritt</label>
+					<select id="filterJoined">
+						<option value="">Egal</option>
+						<option value="yes">Mit Beitritt</option>
+						<option value="no">Ohne Beitritt</option>
+					</select>
+				</div>
+			</div>
+			<div class="field-row filter-year-row">
+				<div class="field">
+					<label>Liegeplatz</label>
+					<select id="filterPosition">
+						<option value="">Egal</option>
+						<option value="yes">Vollständig</option>
+						<option value="no">Unvollständig</option>
+					</select>
+				</div>
+				<div class="field">
+					<label>Grab-Status</label>
+					<select id="filterDissolved">
+						<option value="">Egal</option>
+						<option value="no">Nicht aufgelöst</option>
+						<option value="yes">Aufgelöst</option>
+					</select>
+				</div>
+			</div>
+			<div class="modal-actions">
+				<button class="btn secondary" id="resetFilter">Zurücksetzen</button>
+				<button class="btn" id="applyFilter">Anwenden</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Detail view -->
+	<div class="overlay" id="detailOverlay">
+		<div class="modal">
+			<span class="close-x" id="closeDetail">&times;</span>
+			<h2 id="d_name"></h2>
+			<div class="mono detail-dates" id="d_dates"></div>
+			<div id="d_dissolved" class="dissolved-tag" style="display:none; margin-top:4px;">Grab aufgelöst</div>
+			<div id="d_image_wrap" style="display:none; text-align:center; margin:18px 0;">
+				<img id="d_image"
+					style="max-width:220px; max-height:280px; border-radius:6px; border:1px solid var(--border); box-shadow:var(--shadow);">
+					<div class="image-hint">Antippen zum Vergrößern</div>
+			</div>
+			<hr class="rule thin">
+			<div class="detail-row" id="d_beitritt_wrap">
+				<span class="label">Beitritt</span>
+				<span id="d_beitritt"></span>
+			</div>
+			<div class="detail-row" id="d_loc_wrap">
+				<span class="label">Grabstätte</span>
+				<span id="d_loc"></span>
+			</div>
+			<div class="detail-row" id="d_vita_wrap">
+				<span class="label">Vita</span>
+				<div class="detail-vita" id="d_vita"></div>
+			</div>
+			<div class="map-wrap" id="detailMap" style="height:200px; margin-top:16px; display:none;"></div>
+			<div id="detailCoords" class="coord-display" style="display:none; text-align:left; margin-top:6px;"></div>
+			<div style="margin-top:16px; text-align:center;">
+				<button id="navigateBtn" class="btn primary-highlight" style="display:none;">
+					🧭 Zu diesem Grab navigieren
+				</button>
+			</div>
+			<div id="d_updated_wrap"
+				style="display:none; text-align:center; font-size: 0.8rem; color: #8a7f68; margin-top: 16px; margin-bottom: -10px;">
+				<span id="d_updated"></span>
+			</div>
+			<div class="modal-actions">
+				<button class="btn danger" id="deleteBtn">Löschen</button>
+				<button class="btn secondary" id="editBtn">Bearbeiten</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Route legs -->
+	<div class="overlay" id="routeOverlay">
+		<div class="modal">
+			<span class="close-x" id="closeRoute">&times;</span>
+			<h2>Route</h2>
+			<hr class="rule thin">
+			<p class="route-hint" id="routeHint"></p>
+			<div class="route-legs" id="routeLegs"></div>
+		</div>
+	</div>
+
+	<!-- Lightbox -->
+	<div class="overlay" id="lightboxOverlay">
+		<div class="modal lightbox-modal" style="position:relative;">
+			<span class="close-x" id="closeLightbox" aria-label="Schließen">&times;</span>
+			<img id="lightboxImg" alt="">
+			<div class="lightbox-hint">Antippen zum Schließen</div>
+		</div>
+	</div>
+
+	<div class="spinner-overlay" id="spinner">
+		<div class="loader">
+			<div class="loader-ring"></div>
+			<div>Gräber werden geladen …</div>
+		</div>
+	</div>
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+	<script src="js/demo-data.js"></script>
+	<!-- Optional: the demo starts if this file is missing -->
+	<script src="js/config.js"></script>
+	<script src="js/app.js"></script>
+
+</body>
+
+</html>

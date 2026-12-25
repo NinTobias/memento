@@ -1,0 +1,12 @@
+# Credentials (template: js/config.example.js)
+js/config.js
+
+# clasp (Apps Script CLI)
+.clasp.json
+.clasprc.json
+
+# System and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
