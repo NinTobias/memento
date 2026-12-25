@@ -88,3 +88,5 @@ The app can run in an iframe. It sends two messages to the parent page, which ha
 ## Credits
 
 Maps by [Leaflet](https://leafletjs.com), map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, black marker icon from [leaflet-color-markers](https://github.com/pointhi/leaflet-color-markers).
+
+The AI assistant Claude helped me restructure and document this project.
