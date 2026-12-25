@@ -2,6 +2,8 @@
 
 A web app for a shared grave directory. Clubs, families or local history groups can use it to record, find and visit graves. The user interface is in German.
 
+**[Live demo](https://nintobias.github.io/memento/)**
+
 ![Directory view with sample entries](docs/screenshot.png)
 
 *All people, dates and graves in this repository are fictional.*
